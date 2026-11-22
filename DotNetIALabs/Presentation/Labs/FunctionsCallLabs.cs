@@ -19,8 +19,12 @@ namespace DotNetIALabs.Presentation.Labs
             Delegate getWeatherdelegate = (AIFunctionArguments args) =>
             {
                 // AccessViolationException named parameters from the arguments dictionary
-                string? location = args.TryGetValue("location", out object? loc) ? loc.ToString() : "Unknown";
-                string? units = args.TryGetValue("units", out object? u) ? u.ToString() : "celsius";
+                string location = args.TryGetValue("location", out object? loc)
+                    ? loc?.ToString() ?? "Unknown"
+                    : "Unknown";
+                string units = args.TryGetValue("units", out object? u)
+                    ? u?.ToString() ?? "celsius"
+                    : "celsius";
 
                 return $"Weather in {location} : 35° {units}";
             };
@@ -137,11 +141,21 @@ namespace DotNetIALabs.Presentation.Labs
             AIFunction getWeather = AIFunctionFactory.Create(() =>
             {
                 //Access named parameters from the arguments dictionary.
-                AdditionalPropertiesDictionary props =
-                    FunctionInvokingChatClient.CurrentContext.Options.AdditionalProperties;
+                AdditionalPropertiesDictionary? props =
+                    FunctionInvokingChatClient.CurrentContext?
+                        .Options?
+                        .AdditionalProperties;
 
-                string location = props["location"].ToString();
-                string units = props["units"].ToString();
+                string location = props?.TryGetValue(
+                    "location",
+                    out object? locationValue) == true
+                        ? locationValue?.ToString() ?? "Unknown"
+                        : "Unknown";
+                string units = props?.TryGetValue(
+                    "units",
+                    out object? unitsValue) == true
+                        ? unitsValue?.ToString() ?? "celsius"
+                        : "celsius";
 
                 return $"Weather in {location} : 35°{units}";
 

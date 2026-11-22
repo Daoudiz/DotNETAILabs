@@ -17,8 +17,6 @@ namespace DotNetIALabs.Presentation.Labs
         private const double EquipmentRulesMinimumScore = 0.43;
         private const double EquipmentRulesAmbiguityDelta = 0.0085;
 
-        private readonly Helpers _helpers;
-        
         private readonly IEmbeddingGenerator<string, Embedding<float>> _embeddingGenerator;
         private readonly AiOptions _aiOptions;
         private readonly int _embeddingDimensions;

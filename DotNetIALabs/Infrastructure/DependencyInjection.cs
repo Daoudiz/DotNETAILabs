@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddSingleton<ChatBotLabs>();
         services.AddSingleton<PdfDocumentReader>();
         services.AddSingleton<RAGLabs>();
+        services.AddSingleton<PgVectorHotelsLab>();
         services.AddSingleton<ConsoleChatRunner>();
         services.AddSingleton<EquipmentRulesEvaluationRunner>();
 

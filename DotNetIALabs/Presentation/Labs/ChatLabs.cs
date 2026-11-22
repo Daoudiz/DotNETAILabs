@@ -20,10 +20,14 @@ namespace DotNetIALabs.Presentation.Labs
 
         public async Task RunSimpleCallAsync(CancellationToken cancellationToken)
         {
-            string solutionRoot = Path.GetFullPath(
-           Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-
-            string filePath = Path.Combine(solutionRoot, "Data", "Benefits.md");
+            string filePath = Path.GetFullPath(Path.Combine(
+                environment.ContentRootPath,
+                "..",
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Benefits.md"));
 
             string text = await File.ReadAllTextAsync(filePath, cancellationToken);
 

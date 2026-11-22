@@ -14,24 +14,29 @@ namespace DotNetIALabs.Presentation.Labs.PromptEngineeringLabs
 {
     public record ChatMessage(string Role, string Content);
 
-    public sealed class ChatApi(IServiceProvider serviceProvider) : IDisposable
+    public sealed class ChatApi : IDisposable
     {
-       
+        private readonly AiOptions _options;
+        private readonly HttpClient _httpClient;
 
-        private HttpClient _httpClient;
+        public ChatApi(IOptions<AiOptions> aiOptions)
+        {
+            _options = aiOptions.Value;
+
+            string host = _options.Providers.Ollama.Endpoint.TrimEnd('/') + "/";
+            _httpClient = new HttpClient
+            {
+                BaseAddress = new Uri(host),
+                Timeout = TimeSpan.FromMinutes(10)
+            };
+        }
 
         public async Task<string> GetCompletionFromMessagesAsync(
             IReadOnlyList<ChatMessage> messages,
             bool jasonObject = false)
         {
-            var options = serviceProvider.GetRequiredService<IOptions<AiOptions>>().Value;
-
-            string host = options.Providers.Ollama.Endpoint;
-            string model = options.Providers.Ollama.Model;
-            double temperature = options.Generation.Temperature;
-
-            if (host.EndsWith("/")) host += "/";
-            _httpClient = new HttpClient { BaseAddress = new Uri(host), Timeout = TimeSpan.FromMinutes(10) };
+            string model = _options.Providers.Ollama.Model;
+            double temperature = _options.Generation.Temperature;
 
             var body = new
 
@@ -63,7 +68,7 @@ namespace DotNetIALabs.Presentation.Labs.PromptEngineeringLabs
 
         public void Dispose()
         {
-            if (_httpClient is not null) _httpClient.Dispose();
+            _httpClient.Dispose();
         }
 
         

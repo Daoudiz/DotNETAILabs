@@ -14,7 +14,6 @@ namespace DotNetIALabs.Presentation.Labs
 {
     public sealed class AssitantLabs (
         OpenAIClient openAIClient,
-        AzureOpenAIClient azureOpenAIClient,
         IOptions<AiOptions> aiOptions)
     {
         private readonly GenerationOptions _generation = aiOptions.Value.Generation;

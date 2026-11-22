@@ -12,7 +12,8 @@ namespace DotNetIALabs.Presentation
         FunctionsCallLabs functionCallLab,
         PromptPrincipalesLabs promptPrincipalesLabs,
         ChatBotLabs chatBotLabs,
-        RAGLabs rAGLabs)
+        RAGLabs rAGLabs,
+        PgVectorHotelsLab pgVectorHotelsLab)
     {      
 
         public async Task RunAsync(CancellationToken cancellationToken )
@@ -165,12 +166,341 @@ namespace DotNetIALabs.Presentation
                 case "26":
                     await rAGLabs.RunPdfDataIngestionPipeline(cancellationToken);
                     break;
+                case "27":
+                    await RunPgVectorHotelsMenuAsync(cancellationToken);
+                    break;
 
                 default:
                     Console.WriteLine(
-                        $"Choix inconnu : '{choice}'. Sélectionnez 1 à 26.");
+                        $"Choix inconnu : '{choice}'. Sélectionnez 1 à 27.");
                     break;
             }
+        }
+
+        private async Task RunPgVectorHotelsMenuAsync(
+            CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                WritePgVectorHotelsMenu();
+
+                string? choice = await Console.In.ReadLineAsync(
+                    cancellationToken);
+
+                if (choice is null)
+                {
+                    return;
+                }
+
+                choice = choice.Trim();
+
+                if (choice == "0" ||
+                    choice.Equals("retour", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                try
+                {
+                    await RunSelectedPgVectorHotelsActionAsync(
+                        choice,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    Console.Error.WriteLine();
+                    Console.Error.WriteLine(
+                        $"L'opération a échoué : {exception.Message}");
+                    Console.Error.WriteLine();
+                }
+            }
+        }
+
+        private async Task RunSelectedPgVectorHotelsActionAsync(
+            string choice,
+            CancellationToken cancellationToken)
+        {
+            switch (choice)
+            {
+                case "1":
+                    await pgVectorHotelsLab.InitializeAsync(cancellationToken);
+                    break;
+                case "2":
+                    await pgVectorHotelsLab.RunSearchAsync(cancellationToken);
+                    break;
+                case "3":
+                    await RunHotelSearchByCityAsync(cancellationToken);
+                    break;
+                case "4":
+                    await RunPagedHotelSearchAsync(cancellationToken);
+                    break;
+                case "5":
+                    await DisplayHotelAsync(cancellationToken);
+                    break;
+                case "6":
+                    await DisplayHotelsAsync(cancellationToken);
+                    break;
+                case "7":
+                    await DeleteHotelAsync(cancellationToken);
+                    break;
+                case "8":
+                    await DeleteHotelCollectionAsync(cancellationToken);
+                    break;
+                default:
+                    Console.WriteLine(
+                        $"Choix inconnu : '{choice}'. Sélectionnez 0 à 8.");
+                    break;
+            }
+        }
+
+        private async Task RunHotelSearchByCityAsync(
+            CancellationToken cancellationToken)
+        {
+            string? city = await ReadRequiredValueAsync(
+                "Ville : ",
+                cancellationToken);
+            if (city is null)
+            {
+                return;
+            }
+
+            string? query = await ReadRequiredValueAsync(
+                "Description de l'hôtel recherché : ",
+                cancellationToken);
+            if (query is null)
+            {
+                return;
+            }
+
+            await pgVectorHotelsLab.SearchByCityAsync(
+                city,
+                query,
+                cancellationToken);
+        }
+
+        private async Task RunPagedHotelSearchAsync(
+            CancellationToken cancellationToken)
+        {
+            string? query = await ReadRequiredValueAsync(
+                "Description de l'hôtel recherché : ",
+                cancellationToken);
+            if (query is null)
+            {
+                return;
+            }
+
+            int? skip = await ReadInt32Async(
+                "Nombre de résultats à ignorer : ",
+                minimum: 0,
+                cancellationToken);
+            if (skip is null)
+            {
+                return;
+            }
+
+            int? top = await ReadInt32Async(
+                "Nombre de résultats à afficher : ",
+                minimum: 1,
+                cancellationToken);
+            if (top is null)
+            {
+                return;
+            }
+
+            await pgVectorHotelsLab.RunPagedSearchAsync(
+                query,
+                skip.Value,
+                top.Value,
+                cancellationToken);
+        }
+
+        private async Task DisplayHotelAsync(
+            CancellationToken cancellationToken)
+        {
+            long? hotelId = await ReadInt64Async(
+                "Identifiant de l'hôtel : ",
+                cancellationToken);
+            if (hotelId is null)
+            {
+                return;
+            }
+
+            await pgVectorHotelsLab.DisplayHotelAsync(
+                hotelId.Value,
+                cancellationToken);
+        }
+
+        private async Task DisplayHotelsAsync(
+            CancellationToken cancellationToken)
+        {
+            string? input = await ReadRequiredValueAsync(
+                "Identifiants séparés par des virgules : ",
+                cancellationToken);
+            if (input is null)
+            {
+                return;
+            }
+
+            string[] values = input.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries |
+                StringSplitOptions.TrimEntries);
+
+            List<long> hotelIds = [];
+            foreach (string value in values)
+            {
+                if (!long.TryParse(value, out long hotelId))
+                {
+                    Console.WriteLine(
+                        $"L'identifiant '{value}' n'est pas valide.");
+                    return;
+                }
+
+                hotelIds.Add(hotelId);
+            }
+
+            await pgVectorHotelsLab.DisplayHotelsAsync(
+                hotelIds,
+                cancellationToken);
+        }
+
+        private async Task DeleteHotelAsync(
+            CancellationToken cancellationToken)
+        {
+            long? hotelId = await ReadInt64Async(
+                "Identifiant de l'hôtel à supprimer : ",
+                cancellationToken);
+            if (hotelId is null)
+            {
+                return;
+            }
+
+            if (!await ConfirmAsync(
+                $"Supprimer l'hôtel {hotelId.Value} ? (oui/non) : ",
+                cancellationToken))
+            {
+                Console.WriteLine("Suppression annulée.");
+                return;
+            }
+
+            await pgVectorHotelsLab.DeleteHotelAsync(
+                hotelId.Value,
+                cancellationToken);
+        }
+
+        private async Task DeleteHotelCollectionAsync(
+            CancellationToken cancellationToken)
+        {
+            if (!await ConfirmAsync(
+                "Supprimer toute la collection d'hôtels ? (oui/non) : ",
+                cancellationToken))
+            {
+                Console.WriteLine("Suppression annulée.");
+                return;
+            }
+
+            await pgVectorHotelsLab.DeleteCollectionAsync(cancellationToken);
+        }
+
+        private static async Task<string?> ReadRequiredValueAsync(
+            string prompt,
+            CancellationToken cancellationToken)
+        {
+            Console.Write(prompt);
+            string? input = await Console.In.ReadLineAsync(cancellationToken);
+
+            if (input is null)
+            {
+                return null;
+            }
+
+            input = input.Trim();
+            if (input.Length == 0)
+            {
+                Console.WriteLine("Une valeur est obligatoire.");
+                return null;
+            }
+
+            return input;
+        }
+
+        private static async Task<int?> ReadInt32Async(
+            string prompt,
+            int minimum,
+            CancellationToken cancellationToken)
+        {
+            string? input = await ReadRequiredValueAsync(
+                prompt,
+                cancellationToken);
+
+            if (input is null)
+            {
+                return null;
+            }
+
+            if (!int.TryParse(input, out int value) || value < minimum)
+            {
+                Console.WriteLine(
+                    $"Saisissez un entier supérieur ou égal à {minimum}.");
+                return null;
+            }
+
+            return value;
+        }
+
+        private static async Task<long?> ReadInt64Async(
+            string prompt,
+            CancellationToken cancellationToken)
+        {
+            string? input = await ReadRequiredValueAsync(
+                prompt,
+                cancellationToken);
+
+            if (input is null)
+            {
+                return null;
+            }
+
+            if (!long.TryParse(input, out long value))
+            {
+                Console.WriteLine("Saisissez un identifiant entier valide.");
+                return null;
+            }
+
+            return value;
+        }
+
+        private static async Task<bool> ConfirmAsync(
+            string prompt,
+            CancellationToken cancellationToken)
+        {
+            Console.Write(prompt);
+            string? input = await Console.In.ReadLineAsync(cancellationToken);
+
+            return input?.Trim().Equals(
+                "oui",
+                StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        private static void WritePgVectorHotelsMenu()
+        {
+            Console.WriteLine();
+            Console.WriteLine("Hôtels avec PostgreSQL/pgvector :");
+            Console.WriteLine("1. Initialiser ou réindexer les hôtels");
+            Console.WriteLine("2. Rechercher un hôtel");
+            Console.WriteLine("3. Rechercher un hôtel par ville");
+            Console.WriteLine("4. Effectuer une recherche paginée");
+            Console.WriteLine("5. Afficher un hôtel par identifiant");
+            Console.WriteLine("6. Afficher plusieurs hôtels");
+            Console.WriteLine("7. Supprimer un hôtel");
+            Console.WriteLine("8. Supprimer la collection");
+            Console.WriteLine("0. Retour au menu principal");
+            Console.Write("Choix : ");
         }
 
         private static void WriteMenu()
@@ -212,6 +542,9 @@ namespace DotNetIALabs.Presentation
             Console.WriteLine("******************* Ingestion des données et RAG ******************************");
             Console.WriteLine("25. Data Ingestion sample using PostgreSQL/pgvector");
             Console.WriteLine("26. Pdf data Ingestion sample using PostgreSQL/pgvector");
+
+            Console.WriteLine("******************* Recherche d'hôtels avec pgvector ***********************");
+            Console.WriteLine("27. Ouvrir le lab de recherche vectorielle des hôtels");
 
             Console.WriteLine("exit ou quit. Quitter");
             Console.Write("Choix : ");
