@@ -35,8 +35,7 @@ public sealed class PgVectorHotelsLab
     {
         ValidateConfiguration();
 
-        VectorStoreCollection<long, HotelRecord> collection =
-            GetCollection();
+        VectorStoreCollection<long, HotelRecord> collection =            GetCollection();
 
         await collection.EnsureCollectionExistsAsync(
             cancellationToken: cancellationToken);
